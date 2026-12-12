@@ -1,0 +1,78 @@
+{
+  "as_of": "2026-12-10",
+  "generated_by": "abosetta-pipeline",
+  "alerts": [
+    {
+      "type": "receivables_overdue",
+      "severity": "high",
+      "subject": "SUP-1794587191101-6rb7c",
+      "title_ar": "متأخرات SUP-1794587191101-6rb7c",
+      "detail_ar": "المستحق على SUP-1794587191101-6rb7c إجماليه 501,782 جنيه، وأقدم دين عمره 46 يوم، والمتأخر (سيناريو) 169,600 جنيه.",
+      "value": 169599.75,
+      "tag": "scenario"
+    },
+    {
+      "type": "stock_unreliable",
+      "severity": "high",
+      "subject": "global",
+      "title_ar": "المبيعات مش بتخصم من المخزون",
+      "detail_ar": "يوجد 369 فاتورة مطبق عليها المخزون (stockApplied) لكن لا توجد أي حركة مخزون مبيعات.",
+      "value": 369,
+      "tag": "computed"
+    },
+    {
+      "type": "concentration_high",
+      "severity": "high",
+      "subject": "retail",
+      "title_ar": "تركيز عالٍ في قناة retail",
+      "detail_ar": "حصة أكبر عميل 60% وحصة أكبر 3 عملاء 68% من إيرادات قناة retail. هوية العميل الأكبر غير مؤكدة: حساب افتراضي أو فواتير اتسجلت متأخر (hypothesis)",
+      "value": 60,
+      "tag": "computed"
+    },
+    {
+      "type": "concentration_high",
+      "severity": "high",
+      "subject": "wholesale_credit",
+      "title_ar": "تركيز عالٍ في قناة wholesale_credit",
+      "detail_ar": "حصة أكبر عميل 51% وحصة أكبر 3 عملاء 69% من إيرادات قناة wholesale_credit.",
+      "value": 51,
+      "tag": "computed"
+    },
+    {
+      "type": "receivables_total",
+      "severity": "medium",
+      "subject": "global",
+      "title_ar": "إجمالي الديون المستحقة",
+      "detail_ar": "إجمالي المستحق 876,168 جنيه (تجزئة 89,232 وجملة 786,935 جنيه).",
+      "value": 876167.66,
+      "tag": "computed"
+    },
+    {
+      "type": "data_quality",
+      "severity": "medium",
+      "subject": "invoices_without_items",
+      "title_ar": "فواتير مبيعات بدون بنود",
+      "detail_ar": "يوجد 24 فاتورة مبيعات بدون بنود قيمتها 102,570 جنيه (7% من إجمالي المبيعات).",
+      "value": 102570,
+      "tag": "computed"
+    },
+    {
+      "type": "receivables_overdue",
+      "severity": "medium",
+      "subject": "CUS-1793648978153-3cigh",
+      "title_ar": "متأخرات CUS-1793648978153-3cigh",
+      "detail_ar": "المستحق على CUS-1793648978153-3cigh إجماليه 47,583 جنيه، وأقدم دين عمره 32 يوم، والمتأخر (سيناريو) 30,610 جنيه.",
+      "value": 30610,
+      "tag": "scenario"
+    },
+    {
+      "type": "pending_review_queue",
+      "severity": "medium",
+      "subject": "global",
+      "title_ar": "عناصر بانتظار المراجعة",
+      "detail_ar": "يوجد 364 عنصر بانتظار المراجعة وقيمتها 362,932 جنيه.",
+      "value": 364,
+      "tag": "computed"
+    }
+  ]
+}
