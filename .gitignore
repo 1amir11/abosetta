@@ -12,3 +12,4 @@ __pycache__/
 !/outputs/dq_report.csv
 !/outputs/match_summary.csv
 !/outputs/families.csv
+/outputs/alerts_payload.json
