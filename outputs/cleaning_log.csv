@@ -1,0 +1,24 @@
+﻿rule_id,table,rows_affected,description
+C01,approvals,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,branches,3,boolean text -> int64 0/1; empty cells treated as 0
+C01,customers,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,expenses,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,inventory_balances,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,inventory_movements,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,invoice_items,4020,boolean text -> int64 0/1; empty cells treated as 0
+C01,invoice_payments,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,invoices,808,boolean text -> int64 0/1; empty cells treated as 0
+C01,ledger,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,parties,106,boolean text -> int64 0/1; empty cells treated as 0
+C01,products,724,boolean text -> int64 0/1; empty cells treated as 0
+C01,purchase_items,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,purchase_payments,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,purchases,72,boolean text -> int64 0/1; empty cells treated as 0
+C01,returns,0,boolean text -> int64 0/1; empty cells treated as 0
+C01,sales_reps,0,boolean text -> int64 0/1; empty cells treated as 0
+C02,invoices,404,flags: is_cancelled=11 is_sale=390 is_overpaid=1 branch_missing=185; added channel/outstanding/invoice_month
+C03,invoice_items,0,match_status linked=0 unlinked=2010; added sold_name_key
+C04,expenses,57,category_from_reason=57 date_text=57 uncategorized=0
+C05,ledger,0,has_due_date=0 receivable_like=144 payable_like=158; sign_class is informational only (hypothesis)
+C06,products,0,has_sale_price=0 of 181 products
+C07,inventory_movements,0,is_sale_movement=0 of 256 movements

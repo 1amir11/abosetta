@@ -1,0 +1,3 @@
+﻿channel,parties,revenue,top1_share,top3_share,top5_share,hhi,alert,tag
+retail,43,266482.0,0.6,0.68,0.74,0.37,HIGH,computed
+wholesale_credit,42,1190968.43,0.51,0.69,0.77,0.29,HIGH,computed

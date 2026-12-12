@@ -1,0 +1,48 @@
+﻿check_id,table,status,detail
+row_count,approvals,PASS,rows=1853
+row_count,branches,PASS,rows=3
+row_count,customers,PASS,rows=44
+row_count,expenses,PASS,rows=57
+row_count,inventory_balances,PASS,rows=181
+row_count,inventory_movements,PASS,rows=256
+row_count,invoice_items,PASS,rows=2010
+row_count,invoice_payments,PASS,rows=265
+row_count,invoices,PASS,rows=404
+row_count,ledger,PASS,rows=302
+row_count,parties,PASS,rows=106
+row_count,products,PASS,rows=181
+row_count,purchase_items,PASS,rows=242
+row_count,purchase_payments,PASS,rows=15
+row_count,purchases,PASS,rows=72
+row_count,returns,PASS,rows=1
+row_count,sales_reps,PASS,rows=6
+C01_boolean_values,approvals,PASS,unknown_cells=0
+C01_boolean_values,branches,PASS,unknown_cells=0
+C01_boolean_values,customers,PASS,unknown_cells=0
+C01_boolean_values,expenses,PASS,unknown_cells=0
+C01_boolean_values,inventory_balances,PASS,unknown_cells=0
+C01_boolean_values,inventory_movements,PASS,unknown_cells=0
+C01_boolean_values,invoice_items,PASS,unknown_cells=0
+C01_boolean_values,invoice_payments,PASS,unknown_cells=0
+C01_boolean_values,invoices,PASS,unknown_cells=0
+C01_boolean_values,ledger,PASS,unknown_cells=0
+C01_boolean_values,parties,PASS,unknown_cells=0
+C01_boolean_values,products,PASS,unknown_cells=0
+C01_boolean_values,purchase_items,PASS,unknown_cells=0
+C01_boolean_values,purchase_payments,PASS,unknown_cells=0
+C01_boolean_values,purchases,PASS,unknown_cells=0
+C01_boolean_values,returns,PASS,unknown_cells=0
+C01_boolean_values,sales_reps,PASS,unknown_cells=0
+C02_sale_total,invoices,PASS,is_sale_total=1457450.43
+C08_unique_key,invoices,PASS,duplicate_keys=0 rows=404 key=id
+C08_unique_key,products,PASS,duplicate_keys=0 rows=181 key=id
+C08_unique_key,parties,PASS,duplicate_keys=0 rows=106 key=id
+C08_unique_key,ledger,PASS,duplicate_keys=0 rows=302 key=id
+C08_unique_key,expenses,PASS,duplicate_keys=0 rows=57 key=id
+C08_unique_key,purchases,PASS,duplicate_keys=0 rows=72 key=id
+C08_unique_key,invoice_items,PASS,duplicate_keys=0 rows=2010 key=invoiceId+lineNo
+C09_orphan_invoice_items,invoice_items,PASS,orphan_rows=0
+C09_orphan_purchase_items,purchase_items,PASS,orphan_rows=0
+C09_orphan_invoice_party,invoices,PASS,invoices_with_unknown_party=0
+C10_negative_total,invoices,PASS,violations=0
+C10_nonpositive_qty,invoice_items,PASS,violations=0

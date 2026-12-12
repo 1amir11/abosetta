@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": {
+      "*": "allow",
+      "**/data/raw/**": "deny",
+      "**/brief/**": "deny",
+      "**/archive/**": "deny",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "**/.env*": "deny"
+    },
+    "edit": {
+      "*": "deny",
+      "scripts/**": "allow",
+      "opencode.json": "deny"
+    },
+    "bash": {
+      "*": "deny",
+      "python -m py_compile*": "allow",
+      "python -I -m py_compile*": "allow",
+      "git diff*": "allow",
+      "git status*": "allow"
+    },
+    "webfetch": "deny",
+    "external_directory": "deny"
+  }
+}

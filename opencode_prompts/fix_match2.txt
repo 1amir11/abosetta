@@ -1,0 +1,6 @@
+FIX BRIEF 2 for scripts/04_match_products.py (edit only this file). Remaining false fuzzy matches differ in size/number or are different words: "ورد 100"->"ورد 1000", "جبير 20 سم"->"جبير 10 سم", "ستان 8 ملي"->"ستان 3 ملي", "جبير 1 سم"->"جبير 10 سم", "كسر الماظ"->"بكر الماظ", "عجله الماظ"->"علبة الماظ", "شرايط الماظ"->"شراشيب الماظ".
+Changes:
+1. Numeric guard: extract all digit sequences (re.findall(r"\d+", key)) from the sold key and the candidate key (after converting Arabic-Indic digits ٠-٩ to 0-9). If the two lists of numbers are not identical as multisets, reject the candidate (treat as not eligible, note='number_conflict' only if it would otherwise have been the best). Keys with no digits on both sides are unaffected. Exception: product names in the catalog written like "ستان 4سم" vs "ستان 4 سم" must still match - tokenise numbers by regex, not by whitespace tokens.
+2. Raise FUZZY_MIN_SCORE from 0.85 to 0.90, and when the sold key has at most 2 whitespace tokens, require the candidate to share at least one whole token with it OR to have SequenceMatcher ratio >= 0.93.
+3. Keep review_queue behaviour: rejected-but-close candidates must still appear as suggested_* so a human can approve them.
+Everything else unchanged (CLI, columns, determinism, self-checks). Do not run shell commands if denied.

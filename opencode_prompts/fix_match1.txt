@@ -1,0 +1,8 @@
+FIX BRIEF for scripts/04_match_products.py (edit only this file). Review found false-precision product matches caused by the containment score (containment*0.9 = 0.9 passes the 0.80 threshold): e.g. "توب جيلاتين"->"توب", "م"->"استك 6 م", "جالون"->"جالون ترتر", "لولي+استك+شراشيب"->"لولي", "كيس لولي بمسمار"->"كيس". A product match must mean the SAME item, not a shared word.
+Changes:
+1. Remove the containment component from the fuzzy score. Score = max(SequenceMatcher ratio on keys, token-set Jaccard).
+2. Candidate exclusion: skip product matching entirely (go to family_only/unresolved) when the sold key has fewer than 3 characters, or when the matched candidate key is a single token that is NOT exactly equal to the sold key (generic catalog names like "توب" must only match exactly).
+3. Family-consistency gate: let fam(name_key) be the family from families_csv. If fam(sold) and fam(candidate product name key) are both known, both != 'F99', and differ -> reject that candidate (note='family_conflict') and continue to the next candidate; if none remain fall to step 4 (family_only).
+4. Raise fuzzy acceptance to score >= 0.85 and keep the margin rule (second best at least 0.05 lower else ambiguous -> goes to review_queue, not accepted).
+5. In review_queue keep suggested_product_* but ALSO fill it for family_only rows from the best candidate even below threshold.
+Keep every other behaviour, CLI, output columns, determinism and self-checks unchanged. Do not run shell commands if denied.

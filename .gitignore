@@ -1,0 +1,14 @@
+# Keep the supplied brief and raw backup local; the backup contains contact fields and password hashes.
+/brief/
+/data/raw/
+/data/work/
+__pycache__/
+/data/
+/archive/
+/outputs/warehouse.db
+.env*
+/outputs/*.csv
+!/outputs/cleaning_log.csv
+!/outputs/dq_report.csv
+!/outputs/match_summary.csv
+!/outputs/families.csv

@@ -1,0 +1,45 @@
+ROLE: You are a senior Python data engineer. Implement ONE file: scripts/03_clean.py. Edit nothing else. Do not read data/raw, brief, archive or any .env file. Python 3.14, pandas is available (run style: `python -X utf8 scripts/03_clean.py data/work data/clean outputs`). Do NOT use any package other than pandas, numpy and the stdlib. No network.
+
+GOAL: Deterministic, idempotent cleaning layer between the PII-free extract (data/work/*.csv, 17 tables + _manifest.csv) and the warehouse. It must be re-runnable on a NEW export with the same schema without code changes, and must never modify data/work.
+
+CLI: `python scripts/03_clean.py <work_dir> <clean_dir> <outputs_dir>`. Exit code 0 on success, 2 if any hard check fails. Create clean_dir if missing. Overwrite outputs, never append.
+
+INPUT SCHEMAS (exact headers):
+invoices: id,number,accountPartyType,accountPartyId,status,isDraft,stockApplied,subtotal,discount,total,shippingCost,invoiceDate,createdAt,updatedAt,version,branchId,salesCode,n_items,payments_total,n_payments
+invoice_items: invoiceId,lineNo,productId,name,qty,unitPrice,originalPrice,lineTotal,costPrice,manual,trackStock
+products: id,sku,name,costPrice,salePrice,needsSetup,trackStock,lowStock,active,createdAt
+purchase_items: purchaseId,lineNo,productId,name,qty,unitCost,unitPrice,lineTotal
+purchases: id,supplierId,invoiceDate,createdAt,total,status,archived,branchId,n_items,payments_total
+expenses: id,amount,paymentMethod,reason,createdAt
+ledger: id,partyId,partyType,amount,kind,source,date,recordedAt,dueDate,createdAt,branchId,method,treasuryEffect,receiptNumber,invoiceId
+parties: id,type,active,createdAt
+inventory_movements: id,productId,locationId,delta,afterQty,type,reference,createdAt
+Read every CSV with encoding utf-8-sig and dtype=str first, then cast explicitly. Copy ALL 17 tables to clean_dir (same file names) even if no rule touches them (copy after boolean normalization).
+
+CLEANING RULES (each rule has an id; log every rule even if it affected 0 rows):
+C01 Boolean columns: any column named isDraft, stockApplied, needsSetup, trackStock, lowStock, active, manual, archived in ANY table: map case-insensitive 'true'/'false' (also 1/0) to integer 1/0. Unknown values -> hard check failure (exit 2). Output columns must be int64, never text.
+C02 invoices: add columns
+  is_cancelled = 1 if status=='cancelled' else 0
+  channel = 'retail' if accountPartyType=='customer'; 'wholesale_credit' if 'importer'; 'supplier_party' if 'supplier'; else 'other'
+  is_sale = 1 if channel in (retail, wholesale_credit) and is_cancelled==0 else 0
+  outstanding = round(total - payments_total, 2)
+  is_overpaid = 1 if payments_total > total + 0.005 else 0
+  branch_missing = 1 if branchId empty else 0
+  invoice_month = first 7 chars of invoiceDate (YYYY-MM)
+C03 invoice_items: add match_status column = 'unlinked' if productId empty else 'linked'; add sold_name_key = normalized name using the SAME normalization as norm_key in scripts/02_build_warehouse.py (copy that function body verbatim into your file: strip Arabic diacritics U+064B-U+065F and U+0640, fold إأآ->ا, ى->ي, ة->ه, lowercase, replace non-word chars with space, collapse spaces, strip).
+C04 expenses: parse `reason` into columns expense_category and expense_date_text. Real patterns seen: "مصاريف <CATEGORY> - بتاريخ d/m/yyyy", "مصروف محل <name> يوم d/m/yyyy", "مصروف يوم d/m من محل <name>", "مصروف محل <name> d/m/yyyy". Rules: if reason matches ^مصاريف\s+(.+?)\s*-\s*بتاريخ -> category = group 1 stripped. Else if reason starts with 'مصروف' -> category = 'مصروف محل (غير مصنف)'. Else category = 'غير مصنف'. expense_date_text = first d/m or d/m/yyyy found by regex (\d{1,2}/\d{1,2}(?:/\d{2,4})?) else empty. Also add expense_month from createdAt (YYYY-MM). Do NOT keep or print any personal name beyond what is already in the reason column; do not create new columns containing shop/person names.
+C05 ledger: add column has_due_date = 1 if dueDate not empty else 0; add sign_class: 'receivable_like' if partyType=='importer', 'payable_like' if partyType=='supplier', else 'other' (informational only, hypothesis). Keep amount unchanged.
+C06 products: add has_sale_price = 1 if salePrice>0 else 0 (salePrice cast to float).
+C07 inventory_movements: add is_sale_movement = 1 if type contains 'sale' (case-insensitive) else 0.
+C08 Duplicate keys: for tables invoices, products, parties, ledger, expenses, purchases check `id` unique; for invoice_items check (invoiceId,lineNo) unique; hard fail if not.
+C09 Orphans: invoice_items.invoiceId must exist in invoices.id; purchase_items.purchaseId must exist in purchases.id; invoices.accountPartyId must exist in customers.id or parties.id (check both tables; report count of invoices whose party is in neither as warning, not failure). Hard fail on item orphans.
+C10 Numeric sanity: invoices.total >= 0, qty > 0 in invoice_items (count violations as WARN with count, no fail).
+
+OUTPUT FILES (write to outputs_dir):
+1) cleaning_log.csv columns: rule_id,table,rows_affected,description (rows_affected = number of rows where the rule changed something or set a flag to 1; for C01 = number of cells converted; for C04 = rows whose category is not 'غير مصنف').
+2) dq_report.csv columns: check_id,table,status,detail  (status in PASS/WARN/FAIL; include C08,C09,C10 checks and one row per table with row_count in detail).
+Print a compact summary to stdout in English (no row-level data, no names).
+
+STYLE: single file, functions with docstrings, `main()` + `if __name__ == "__main__"`, type-hint where easy, no global mutable state, no prints of personal/row data. Keep it under ~350 lines.
+
+ACCEPTANCE (I will run these myself): py_compile passes; run exits 0 on data/work; clean_dir has 17 CSVs + all boolean columns int 0/1; invoices has the new columns; sum(is_sale*total) over invoices == 1,457,450.43 (rounded 2dp); cleaning_log has rows for C01..C07; second run produces byte-identical outputs. Do not run shell commands yourself if denied; just write the file carefully.

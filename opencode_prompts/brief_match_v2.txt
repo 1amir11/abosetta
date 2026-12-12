@@ -1,0 +1,49 @@
+ROLE: You are a senior Python engineer. Implement ONE file: scripts/04_match_products.py. Edit nothing else. Do not read data/raw, brief, archive or .env. Python 3.14; allowed: stdlib + pandas + numpy ONLY (rapidfuzz/sklearn are NOT installed; use difflib and your own token-set Jaccard). No network.
+
+GOAL: Product-resolution engine. Every sold line in this business is free text (invoice_items.productId is empty, manual=1): ~885 distinct normalized names vs a 181-product catalog. Build a learnable name->(product, family) resolver with confidence, a human review queue, and a persistent mapping table that human decisions override.
+
+CLI: `python scripts/04_match_products.py <clean_dir> <families_csv> <manual_dir> <outputs_dir>`
+Inputs:
+- <clean_dir>/invoice_items.csv with columns invoiceId,lineNo,productId,name,qty,unitPrice,lineTotal,sold_name_key,... (read utf-8-sig, dtype=str, cast numerics yourself)
+- <clean_dir>/products.csv with columns id,sku,name,... 
+- <clean_dir>/purchase_items.csv: purchaseId,lineNo,productId,name,qty,unitCost,...
+- <families_csv>= outputs/product_families.csv, columns: name_key,name,family,confidence,times_sold (UTF-8 with BOM -> utf-8-sig). `family` is like F01..F12 or F99 (unknown); confidence in {h,m,l}. Keys are already normalized with the norm_key function below.
+- <manual_dir>/mapping_overrides.csv (may not exist: then create it with only the header). Columns: name_key,product_id,family,decided_by,decided_at,note. Rows here ALWAYS win over automatic matching and are never rewritten by this script.
+norm_key: copy verbatim the function `norm_key` plus DIACRITICS/WORD_CHARS/SPACES definitions from scripts/02_build_warehouse.py into your file (read that file for the exact code).
+
+ALGORITHM for each distinct sold_name_key (aggregate: times_sold = number of lines, qty_total, value_total = sum lineTotal):
+ 1. override: if name_key in overrides -> method='override', confidence=1.0.
+ 2. exact: norm_key(product.name)==key for a catalog product -> method='exact', confidence=1.0. If several products share the key, choose the lowest id lexicographically and set note='ambiguous_exact'.
+ 3. fuzzy: candidates = catalog products plus purchase_items names (purchase names resolve to a productId already; use that productId). Score = max( difflib.SequenceMatcher ratio on keys, token-set Jaccard on whitespace tokens, containment score = |tokens_a ∩ tokens_b| / min(|a|,|b|) * 0.9 ). Accept best candidate if score >= 0.80 and the second-best score is at least 0.05 lower (else flag as 'ambiguous'). method='fuzzy', confidence=round(score,3).
+ 4. family only: if no product match, use the family from families_csv (method='family_only', confidence = 0.6 if conf h, 0.4 if m, 0.25 if l, product_id empty).
+ 5. otherwise method='unresolved', family='F99'.
+ Every key also receives `family`: from the matched product's family if known via families_csv (look up norm_key(product.name)), else from families_csv by name_key, else F99.
+
+OUTPUT FILES (write to outputs_dir, utf-8-sig, deterministic ordering: sort by value_total desc then name_key):
+ a) product_mapping.csv columns: name_key,sample_name,product_id,product_name,family,method,confidence,note,times_sold,qty_total,value_total
+ b) review_queue.csv: rows where method in (fuzzy with confidence<0.9, family_only with confidence<0.5, unresolved, or note contains ambiguous), plus a column priority_rank (1 = highest value_total). Add columns suggested_product_id/suggested_product_name = best fuzzy candidate even if below threshold (blank if none) and suggested_family. This is what a human approves; approved rows get appended to mapping_overrides.csv by a later UI (not your job).
+ c) line_resolution.csv: one row per invoice line: invoiceId,lineNo,sold_name_key,product_id,family,method,confidence (join on sold_name_key; lines with empty key -> unresolved/F99).
+ d) match_summary.csv: method,distinct_names,lines,line_share,value,value_share (computed over lines). Also print it to stdout.
+Add a self-check function run at the end (exit 2 on failure): every line in invoice_items appears exactly once in line_resolution; sum of value_total in product_mapping equals sum of lineTotal in invoice_items (tolerance 0.01); no name_key duplicated in product_mapping.
+
+PERFORMANCE: ~900 distinct keys x ~1300 candidates is fine; precompute token sets once; avoid pandas row loops where simple dict work is enough.
+STYLE: one file, functions with docstrings, main() guard, no prints of row-level data, under ~350 lines. Do not run shell commands yourself if denied; write the file carefully.
+
+ACCEPTANCE (I will run): py_compile OK; exit 0; line_resolution rows == invoice_items rows (2010); match_summary shares sum to 1.0; deterministic (two runs identical); adding an override row for a key changes its method to 'override' on rerun.
+
+=== MANDATORY AMENDMENTS (these OVERRIDE the algorithm above; previous attempts failed review on exactly these points) ===
+Changes:
+1. Remove the containment component from the fuzzy score. Score = max(SequenceMatcher ratio on keys, token-set Jaccard).
+2. Candidate exclusion: skip product matching entirely (go to family_only/unresolved) when the sold key has fewer than 3 characters, or when the matched candidate key is a single token that is NOT exactly equal to the sold key (generic catalog names like "توب" must only match exactly).
+3. Family-consistency gate: let fam(name_key) be the family from families_csv. If fam(sold) and fam(candidate product name key) are both known, both != 'F99', and differ -> reject that candidate (note='family_conflict') and continue to the next candidate; if none remain fall to step 4 (family_only).
+4. Raise fuzzy acceptance to score >= 0.85 and keep the margin rule (second best at least 0.05 lower else ambiguous -> goes to review_queue, not accepted).
+5. In review_queue keep suggested_product_* but ALSO fill it for family_only rows from the best candidate even below threshold.
+Keep every other behaviour, CLI, output columns, determinism and self-checks unchanged. Do not run shell commands if denied.
+
+Changes:
+1. Numeric guard: extract all digit sequences (re.findall(r"\d+", key)) from the sold key and the candidate key (after converting Arabic-Indic digits ٠-٩ to 0-9). If the two lists of numbers are not identical as multisets, reject the candidate (treat as not eligible, note='number_conflict' only if it would otherwise have been the best). Keys with no digits on both sides are unaffected. Exception: product names in the catalog written like "ستان 4سم" vs "ستان 4 سم" must still match - tokenise numbers by regex, not by whitespace tokens.
+2. Raise FUZZY_MIN_SCORE from 0.85 to 0.90, and when the sold key has at most 2 whitespace tokens, require the candidate to share at least one whole token with it OR to have SequenceMatcher ratio >= 0.93.
+3. Keep review_queue behaviour: rejected-but-close candidates must still appear as suggested_* so a human can approve them.
+Everything else unchanged (CLI, columns, determinism, self-checks). Do not run shell commands if denied.
+
+Write the COMPLETE file scripts/04_match_products.py from scratch incorporating everything. Do not ask questions; do not read outputs/ folder; do not try to run shell commands. Test cases that MUST be rejected as product matches (they may only get family_only): 'توب جيلاتين'->'توب', 'م'->'استك 6 م', 'جالون'->'جالون ترتر', 'كيس لولي'->'كيس', 'ورد 100'->'ورد 1000', 'جبير 20 سم'->'جبير 10 سم', 'ستان 8 ملي'->'ستان 3 ملي', 'كسر الماظ'->'بكر الماظ'. Cases that SHOULD still match: 'ستان 4 سم'->'ستان 4سم', 'سلسة الماظ'->'سلسلة الماظ', 'ورد فوم 500'->'وردة فوم 500', 'علبة خواتم'->'علبة خاتم'.

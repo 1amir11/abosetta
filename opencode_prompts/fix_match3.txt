@@ -1,0 +1,4 @@
+FIX BRIEF 3 for scripts/04_match_products.py (edit only this file). Running it crashes:
+  File "scripts/04_match_products.py", line 437, in build_summary: total_value = sum(ln["lineTotal"] for ln in line_rows)
+  KeyError: 'lineTotal'
+Cause: the dicts in line_rows that reach build_summary no longer carry "lineTotal" (they were converted to the line_resolution output rows). Fix so that build_summary gets the per-line value without changing the output column sets (line_resolution.csv columns must stay exactly: invoiceId,lineNo,sold_name_key,product_id,family,method,confidence). Trace the data flow from the line construction (~line 388) through the resolution step to build_summary and the self-check, and make them all consistent (e.g. keep lineTotal in an internal list/dict that is dropped only when writing the CSV). After the fix the script must complete with exit code 0 and print the match summary. Do not change matching logic. Do not run shell commands if denied.
