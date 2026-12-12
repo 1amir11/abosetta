@@ -13,6 +13,7 @@
     "edit": {
       "*": "deny",
       "scripts/**": "allow",
+      "app/**": "allow",
       "opencode.json": "deny"
     },
     "bash": {

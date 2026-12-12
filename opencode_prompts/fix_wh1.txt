@@ -1,0 +1,7 @@
+FIX BRIEF for scripts/02_build_warehouse.py (edit only this file). Do not run shell commands (denied). Do not ask questions.
+Defect found by review: view kpi_sales_weekly fails when queried: "no such column: invoiceDate" because view v_sales_line does not expose invoiceDate. The dq_checks table said all PASS but never queried the views.
+Required changes:
+1. Make v_sales_line expose invoiceDate (and invoice_month if cheap) so kpi_sales_weekly works, WITHOUT changing the result of any other view (kpi_family_sales value totals must stay identical).
+2. Add a new dq check named `all_views_queryable`: for every object in sqlite_master with type='view', run `SELECT * FROM <view> LIMIT 1` inside try/except; the check passes only if none raise; on failure put the failing view names in the detail text. Keep the existing check list and the table format of dq_checks unchanged.
+3. Accept the cleaned directory as work_dir: the CSVs in data/clean have EXTRA columns beyond data/work (e.g. is_cancelled, channel, is_sale, outstanding, sold_name_key, integer 0/1 booleans). Table creation must adopt whatever header the CSV has (it probably already does; verify by reading the code) and the existing views must still work. Where a view currently decides 'sale' or 'cancelled' by comparing status strings, keep it as is.
+Keep CLI: python scripts/02_build_warehouse.py <work_dir> <families_csv> <db_path>. The script must still exit 0 only if all checks pass.

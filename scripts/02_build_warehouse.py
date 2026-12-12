@@ -48,11 +48,11 @@ def quote_ident(name):
     return '"' + name.replace('"', '""') + '"'
 
 
-def read_header(path, encoding="utf-8"):
+def read_header(path, encoding="utf-8-sig"):
     with open(path, "r", encoding=encoding, newline="") as fh:
         reader = csv.reader(fh)
         for row in reader:
-            return [c.strip() for c in row]
+            return [c.strip().lstrip("\ufeff") for c in row]
     return []
 
 
@@ -75,7 +75,7 @@ def convert(value, coltype):
     return value
 
 
-def load_csv(conn, path, table, columns=None, encoding="utf-8"):
+def load_csv(conn, path, table, columns=None, encoding="utf-8-sig"):
     header = read_header(path, encoding=encoding)
     if columns is None:
         columns = header
@@ -164,7 +164,8 @@ VIEW_SQL = [
     """,
     """
     CREATE VIEW v_sales_line AS
-    SELECT l.*, s.channel, s.month, s.day, s.accountPartyId,
+    SELECT l.*, s.invoiceDate, s.month AS invoice_month,
+           s.channel, s.month, s.day, s.accountPartyId,
            f.family, f.confidence AS family_confidence
     FROM invoice_items l
     JOIN v_sales_invoice s ON s.id = l.invoiceId
@@ -393,12 +394,29 @@ def main(argv):
     )
     checks.append(("views_have_no_udf", "0", fmt(views_with_udf or 0)))
 
+    view_names = [
+        row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'view' ORDER BY name"
+        )
+    ]
+    broken_views = []
+    for view_name in view_names:
+        try:
+            conn.execute(
+                "SELECT * FROM %s LIMIT 1" % quote_ident(view_name)
+            ).fetchone()
+        except Exception:
+            broken_views.append(view_name)
+    view_detail = "0" if not broken_views else ", ".join(broken_views)
+    checks.append(("all_views_queryable", "0", view_detail))
+
     sales_total = scalar(conn, "SELECT ROUND(SUM(total),2) FROM v_sales_invoice")
     kpi_total = scalar(conn, "SELECT ROUND(SUM(value),2) FROM kpi_sales_monthly")
     checks.append(
         ("sales_total_ties", fmt(sales_total), fmt(kpi_total))
     )
 
+    all_pass = True
     for name, expected, actual in checks:
         ok = 1 if expected == actual else 0
         conn.execute(
@@ -406,11 +424,13 @@ def main(argv):
             (name, expected, actual, ok),
         )
         status = "PASS" if ok else "FAIL"
+        if not ok:
+            all_pass = False
         print("dq %s: expected=%s actual=%s %s" % (name, expected, actual, status))
 
     conn.commit()
     conn.close()
-    return 0
+    return 0 if all_pass else 1
 
 
 if __name__ == "__main__":
