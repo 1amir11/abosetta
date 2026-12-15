@@ -33,6 +33,10 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "delivery" / "dashboard.html"
 DATA = ROOT / "dashboard" / "src" / "data.json"
+# A fresh clone has no private data: serve the shareable demo (no names or phones) from demo/.
+DEMO = not (PAGE.exists() and DATA.exists())
+if DEMO:
+    PAGE, DATA = ROOT / "demo" / "dashboard.html", ROOT / "demo" / "data.json"
 OPS = ROOT / "outputs" / "ops.db"
 OVERRIDES = ROOT / "data" / "manual" / "mapping_overrides.csv"
 PHONES = ROOT / "data" / "manual" / "phone_overrides.csv"
@@ -407,7 +411,12 @@ def apply_names():
 
 def run(workflow):
     extra = {}
-    if workflow == "alerts":
+    if workflow == "alerts" and DEMO:
+        alerts = json.loads(DATA.read_text(encoding="utf-8"))["alerts"]
+        ok, summary = True, f"{len(alerts)} تنبيه (نسخة الديمو: من غير إرسال لـ n8n)"
+        extra["items"] = [f"{a['title_ar']}: {a['detail_ar']}" for a in alerts]
+        extra["share_text"] = "تنبيهات أبو ستة\n" + "\n".join("• " + a["detail_ar"] for a in alerts)
+    elif workflow == "alerts":
         sh([sys.executable, "scripts/06_push_alerts.py", "outputs", "data/clean", "--url", N8N_BASE + "abosetta-alerts"],
            timeout=120)
         alerts = json.loads((ROOT / "outputs" / "alerts_payload.json").read_text(encoding="utf-8"))["alerts"]
@@ -418,6 +427,10 @@ def run(workflow):
         ok, resp = post_n8n("digest", {"source": "dashboard"}, timeout=45)
         summary = resp.get("digest_ar") or resp.get("summary", "")
         extra["share_text"] = summary if ok else ""
+    elif workflow == "names" and DEMO:
+        ok = True
+        summary = ("قرارات الأسماء متسجلة. إعادة بناء الأرقام محتاجة الداتا الكاملة، "
+                   "فبتشتغل على جهاز المحل بس مش في نسخة الديمو.")
     elif workflow == "names":
         ok, summary, extra = apply_names()
     else:
@@ -486,5 +499,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     db().close()
-    print(f"Abo Setta dashboard: http://127.0.0.1:{PORT}   (Ctrl+C to stop)")
+    print(f"Abo Setta dashboard{' (demo: no names or phones)' if DEMO else ''}: http://127.0.0.1:{PORT}   (Ctrl+C to stop)")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

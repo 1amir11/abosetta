@@ -7,6 +7,7 @@ Run from the project root:  python scripts/07_build_dashboard_data.py
 """
 import datetime as dt
 import json
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -399,8 +400,10 @@ data = {
 # Contacts: customer name + phone from the raw backup (read-only), so the team can act on each row.
 # phone_ok = looks like an Egyptian mobile (01[0125] + 8 digits). Bad numbers stay visible, flagged.
 # data.json is gitignored because it holds party-level data.
-RAW = next((ROOT / "data" / "raw").glob("*.json"))
-stores = json.loads(RAW.read_text(encoding="utf-8"))["stores"]
+# PUBLIC=1 builds the shareable demo (demo/): no names or phones, parties shown by id only.
+PUBLIC = os.getenv("PUBLIC") == "1"
+RAW = None if PUBLIC else next((ROOT / "data" / "raw").glob("*.json"))
+stores = json.loads(RAW.read_text(encoding="utf-8"))["stores"] if RAW else {"suppliers": [], "customers": [], "invoices": []}
 MOBILE = re.compile(r"^(?:0020|20|0)?(1[0125]\d{8})$")
 
 
@@ -415,12 +418,12 @@ raw_inv = {i["id"]: i for i in stores["invoices"]}
 for r in work["collection"]:
     i = raw_inv.get(r["invoice_id"], {})
     p = party.get(r["party_id"], {})
-    r["name"] = i.get("customerName") or p.get("name") or ""
+    r["name"] = i.get("customerName") or p.get("name") or ("" if not PUBLIC else r["party_id"])
     r["phone"], r["phone_ok"] = phone_info(i.get("customerPhone") or p.get("phone"))
 for key in ("credit", "cross", "customers"):
     for r in work[key]:
         p = party.get(r["party_id"], {})
-        r["name"] = p.get("name") or ""
+        r["name"] = p.get("name") or ("" if not PUBLIC else r["party_id"])
         r["phone"], r["phone_ok"] = phone_info(p.get("phone"))
 
 DEST.parent.mkdir(parents=True, exist_ok=True)

@@ -20,3 +20,6 @@ __pycache__/
 /delivery/dashboard.html
 /outputs/ops.db
 /data/manual/phone_overrides.csv
+
+# Office lock files
+~$*
