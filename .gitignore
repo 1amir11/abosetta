@@ -13,3 +13,10 @@ __pycache__/
 !/outputs/match_summary.csv
 !/outputs/families.csv
 /outputs/alerts_payload.json
+# Dashboard: build tooling + party-level data (debtors, per-invoice rows) stay local, like alerts_payload.json
+/dashboard/node_modules/
+/dashboard/dist/
+/dashboard/src/data.json
+/delivery/dashboard.html
+/outputs/ops.db
+/data/manual/phone_overrides.csv
